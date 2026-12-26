@@ -1,0 +1,341 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartBank - Banking Assistance System</title>
+
+<link rel="stylesheet" href="static/style.css">
+</head>
+
+<body>
+
+<!-- REGISTRATION PAGE -->
+
+<div class="container" id="registrationPage">
+
+<h1>SmartBank</h1>
+
+<p>Smart Banking Assistance System</p>
+<button type="button" onclick="location.href='dashboard'">Go to Dashboard</button>
+<h2>Registration</h2>
+
+<form id="registerForm">
+
+<label>Full Name</label>
+<input type="text" id="name"
+placeholder="Enter your full name" required>
+
+<label>Email Address</label>
+<input type="email" id="email"
+placeholder="Enter your email" required>
+
+<label>Mobile Number</label>
+<input type="tel" id="mobile"
+placeholder="Enter 10 digit mobile number"
+pattern="[0-9]{10}" required>
+
+<button type="submit">Continue</button>
+
+</form>
+
+<p class="note">
+Banking assistance demo registration
+</p>
+
+</div>
+
+
+<!-- BANKING SERVICES PAGE -->
+
+<div class="container" id="servicesPage" style="display:none;">
+
+<h1>SmartBank</h1>
+
+<p>Banking Assistance System</p>
+
+<h2>Select Banking Service</h2>
+
+<label>Select Your Service</label>
+
+<select id="service" required>
+
+<option value="">Select Banking Service</option>
+
+<option>New Bank Account</option>
+
+<option>Aadhaar Linking</option>
+
+<option>PAN Card Linking</option>
+
+<option>ATM / Debit Card</option>
+
+<option>Mobile Number Update</option>
+
+<option>Passbook Services</option>
+
+</select>
+
+<button onclick="continueService()">
+Continue
+</button>
+
+</div>
+
+
+<!-- CONFIRMATION PAGE -->
+
+<div class="container" id="resultPage">
+
+<h1>SmartBank</h1>
+
+<h2>Selected Banking Service</h2>
+
+<p id="userName"></p>
+
+<p id="selectedService"></p>
+
+<p>Service selected successfully!</p>
+
+</div>
+
+
+<script>
+
+// REGISTRATION
+
+document.getElementById("registerForm")
+.addEventListener("submit", function(event) {
+
+    event.preventDefault();
+
+    let name = document.getElementById("name").value;
+
+    document.getElementById("userName").innerText =
+    "Welcome " + name;
+
+    document.getElementById("registrationPage").style.display = "none";
+
+    document.getElementById("servicesPage").style.display = "block";
+
+});
+
+
+// BANKING SERVICE SELECTION
+
+function continueService() {
+
+    let service = document.getElementById("service").value;
+
+    if (service === "") {
+        alert("Please select a banking service!");
+        return;
+    }
+
+    document.getElementById("servicesPage").style.display = "none";
+
+    document.getElementById("documentsPage").style.display = "block";
+
+    document.getElementById("documentService").innerText =
+        "Selected Service: " + service;
+
+    let documents = {
+
+        "Mobile Number Update": [
+            "Bank Passbook",
+            "Identity Proof",
+            "Mobile Number Details"
+        ],
+
+        "Aadhaar Linking": [
+            "Aadhaar Card",
+            "Bank Passbook"
+        ],
+
+        "PAN Card": [
+            "PAN Card Details",
+            "Identity Proof",
+            "Bank Passbook"
+        ],
+
+        "ATM Card": [
+            "Bank Passbook",
+            "Identity Proof",
+            "Registered Mobile Number"
+        ],
+
+        "New Bank Account": [
+            "Identity Proof",
+            "Address Proof",
+            "PAN Card or Form 60",
+            "Passport Size Photograph"
+        ],
+
+        "Passbook Services": [
+            "Existing Bank Passbook",
+            "Identity Proof"
+        ]
+
+    };
+
+    let list = document.getElementById("documentList");
+
+    list.innerHTML = "";
+
+    documents[service].forEach(function(doc) {
+
+        list.innerHTML += `
+            <p>
+            <input type="checkbox" style="width:auto;">
+            ${doc}
+            </p>
+        `;
+
+    });
+
+}
+
+function showSampleForm() {
+
+    let service = document.getElementById("service").value;
+
+    document.getElementById("documentsPage").style.display = "none";
+
+    document.getElementById("sampleFormPage").style.display = "block";
+
+    document.getElementById("formTitle").innerText =
+        service + " - Sample Form";
+
+    document.getElementById("formMessage").innerText = "";
+}
+
+document.getElementById("sampleApplication")
+.addEventListener("submit", function(event) {
+
+    event.preventDefault();
+
+    document.getElementById("formMessage").innerText =
+        "Sample form completed successfully!";
+
+});
+
+
+</script>
+
+</body>
+</html>
+
+<!-- DOCUMENT CHECKLIST PAGE -->
+
+<div class="container" id="documentsPage" style="display:none;">
+
+    <h1>SmartBank</h1>
+
+    <h2>Required Documents</h2>
+
+    <p id="documentService"></p>
+
+    <div id="documentList"></div>
+
+<div id="sampleForm"></div>
+
+    <button onclick="showSampleForm()">
+        Continue to Sample Form
+    </button>
+
+</div>
+
+<!-- SAMPLE FORM PAGE -->
+
+
+<!-- MOBILE NUMBER UPDATE SAMPLE FORM -->
+
+<div class="container" id="sampleFormPage" style="display:none;">
+
+    <h1>SmartBank</h1>
+
+    <h2 id="formTitle">Sample Application Form</h2>
+    
+<form id="sampleApplication">
+
+    <label>Customer Full Name</label>
+    <input type="text" name="customer_name"
+           placeholder="Enter full name" required>
+
+    <label>Bank Name</label>
+    <input type="text" name="bank_name"
+           placeholder="Enter bank name" required>
+
+    <label>Branch Name</label>
+    <input type="text" name="branch_name"
+           placeholder="Enter branch name" required>
+
+    <label>Account Reference (last 4 digits only)</label>
+    <input type="text" name="account_ref"
+           maxlength="4" pattern="[0-9]{4}"
+           placeholder="Last 4 digits">
+
+    <label>Old Mobile Number</label>
+    <input type="tel" name="old_mobile"
+           maxlength="10" pattern="[0-9]{10}"
+           placeholder="Enter old number">
+
+    <label>New Mobile Number</label>
+    <input type="tel" name="new_mobile"
+           maxlength="10" pattern="[0-9]{10}"
+           placeholder="Enter new number" required>
+
+    <label>Signature (Type Full Name)</label>
+    <input type="text" name="signature"
+           placeholder="Type your name">
+
+    <button type="button" onclick="submitSample(event)">
+        Submit Sample
+    </button>
+
+</form>
+
+
+    <p id="formMessage"></p>
+
+    <p class="note">
+        This is only an educational demonstration.
+        Not affiliated with any bank.
+    </p>
+
+<!-- Final Checklist -->
+<div class="checklist-box">
+
+    <h3>Final Checklist</h3>
+
+    <label>
+        <input type="checkbox">
+        Aadhaar Card - Original for verification
+    </label>
+
+    <label>
+        <input type="checkbox">
+        Aadhaar Card - Photocopy (1 Copy)
+    </label>
+
+    <label>
+        <input type="checkbox">
+        Bank Passbook - Original
+    </label>
+
+    <label>
+        <input type="checkbox">
+        Bank Passbook - Photocopy (1 Copy)
+    </label>
+
+    <p class="check-note">
+        Please verify the required documents with your bank
+        before visiting.
+    </p>
+
+</div>
+</div>
+<script src="/static/script.js"></script>
+</body>
+</html>
