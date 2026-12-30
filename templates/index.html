@@ -153,13 +153,13 @@ function continueService() {
             "Bank Passbook"
         ],
 
-        "PAN Card": [
+        "PAN Card Linking": [
             "PAN Card Details",
             "Identity Proof",
             "Bank Passbook"
         ],
 
-        "ATM Card": [
+        "ATM / Debit Card": [
             "Bank Passbook",
             "Identity Proof",
             "Registered Mobile Number"
@@ -209,16 +209,6 @@ function showSampleForm() {
 
     document.getElementById("formMessage").innerText = "";
 }
-
-document.getElementById("sampleApplication")
-.addEventListener("submit", function(event) {
-
-    event.preventDefault();
-
-    document.getElementById("formMessage").innerText =
-        "Sample form completed successfully!";
-
-});
 
 
 </script>

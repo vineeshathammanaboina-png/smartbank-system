@@ -134,3 +134,6 @@ document.getElementById("registerForm").addEventListener("submit", function(e) {
     document.getElementById("registrationPage").style.display = "none";
     document.getElementById("servicesPage").style.display = "block";
 });
+
+// Stop the sample form from reloading the page
+document.getElementById("sampleApplication").addEventListener("submit", submitSample);

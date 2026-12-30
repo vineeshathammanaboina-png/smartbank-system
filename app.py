@@ -2,17 +2,40 @@
 
 from flask import Flask, jsonify, render_template, request, redirect
 
-import sqlite3
 import json
+import os
+import secrets
+import sqlite3
+from functools import wraps
+
+from flask import abort, session, url_for
+from werkzeug.security import check_password_hash
 
 app = Flask(__name__)
 
-DATABASE = "smartbank.db"
+app.config.update(
+    # Set SECRET_KEY in production; the random fallback logs admins out on restart
+    SECRET_KEY=os.environ.get("SECRET_KEY") or secrets.token_hex(32),
+    DATABASE=os.environ.get("DATABASE", "smartbank.db"),
+    ADMIN_USERNAME=os.environ.get("ADMIN_USERNAME"),
+    ADMIN_PASSWORD_HASH=os.environ.get("ADMIN_PASSWORD_HASH"),
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+)
+
+ALLOWED_SERVICES = [
+    "Mobile Number Update",
+    "New Bank Account",
+    "Aadhaar Linking",
+    "PAN Card Linking",
+    "ATM / Debit Card",
+    "Passbook Services",
+]
 
 
 # Database connection
 def get_db():
-    conn = sqlite3.connect(DATABASE)
+    conn = sqlite3.connect(app.config["DATABASE"])
     conn.row_factory = sqlite3.Row
     return conn
 
@@ -35,6 +58,55 @@ def create_table():
     conn.close()
 
 
+def csrf_token():
+    if "csrf_token" not in session:
+        session["csrf_token"] = secrets.token_hex(16)
+    return session["csrf_token"]
+
+
+app.jinja_env.globals["csrf_token"] = csrf_token
+
+
+def check_csrf():
+    expected = session.get("csrf_token", "")
+    sent = request.form.get("csrf_token", "")
+    if not expected or not secrets.compare_digest(sent.encode(), expected.encode()):
+        abort(400)
+
+
+def login_required(view):
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if not session.get("is_admin"):
+            return redirect(url_for("login"))
+        return view(*args, **kwargs)
+    return wrapped
+
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    error = None
+    if request.method == 'POST':
+        check_csrf()
+        username = app.config["ADMIN_USERNAME"]
+        password_hash = app.config["ADMIN_PASSWORD_HASH"]
+        if (username and password_hash
+                and request.form.get("username") == username
+                and check_password_hash(password_hash, request.form.get("password", ""))):
+            session.clear()
+            session["is_admin"] = True
+            return redirect(url_for("dashboard"))
+        error = "Invalid username or password."
+    return render_template('login.html', error=error), 401 if error else 200
+
+
+@app.route('/logout', methods=['POST'])
+def logout():
+    check_csrf()
+    session.clear()
+    return redirect(url_for("login"))
+
+
 # Home page
 @app.route('/')
 def home():
@@ -43,6 +115,7 @@ def home():
 
 # Dashboard page
 @app.route('/dashboard')
+@login_required
 def dashboard():
     conn = get_db()
     rows = conn.execute("SELECT * FROM requests ORDER BY id DESC").fetchall()
@@ -66,7 +139,9 @@ def dashboard():
 
 
 @app.route('/update_status/<int:req_id>/<string:new_status>', methods=['POST'])
+@login_required
 def update_status(req_id, new_status):
+    check_csrf()
     if new_status in ["Approved", "Rejected"]:
         conn = get_db()
         conn.execute(
@@ -81,15 +156,7 @@ def update_status(req_id, new_status):
 # Services API
 @app.route('/services')
 def get_services():
-    return jsonify({
-        "services": [
-            "Mobile Number Update",
-            "New Bank Account",
-            "Aadhaar Linking",
-            "PAN Card Linking",
-            "ATM / Debit Card"
-        ]
-    })
+    return jsonify({"services": ALLOWED_SERVICES})
 
 
 # Submit sample form
@@ -107,15 +174,7 @@ def submit_request():
             "message": "Customer name and service type are required."
         }), 400
 
-    allowed_services = [
-        "Mobile Number Update",
-        "New Bank Account",
-        "Aadhaar Linking",
-        "PAN Card Linking",
-        "ATM / Debit Card"
-    ]
-
-    if service_type not in allowed_services:
+    if service_type not in ALLOWED_SERVICES:
         return jsonify({
             "success": False,
             "message": "Invalid service type."
@@ -138,6 +197,7 @@ def submit_request():
     })
 
 
+create_table()
+
 if __name__ == '__main__':
-    create_table()
-    app.run(debug=True)
+    app.run(debug=os.environ.get("FLASK_DEBUG") == "1")
